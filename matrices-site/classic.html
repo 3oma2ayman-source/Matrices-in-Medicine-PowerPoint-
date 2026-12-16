@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#091426">
+<title>Matrices in Medicine</title>
+<meta name="claude:search" content="An interactive explainer on how matrices and linear algebra are used in medicine. It covers gene expression heatmaps, PCA to separate healthy and cancer patients, and a two-compartment drug model with adjustable rate constants. Looks like a science teaching poster turned into a web page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;600&family=Source+Serif+4:ital,wght@1,400;1,600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a2358;--surface:rgba(255,255,255,.07);--ink:#eef6ff;--mute:#a9c4ee;--line:rgba(150,200,255,.28);--gen:#7cc0ff;--pk:#a6e3ff;--hi:#fff;--lo:#4d9bff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a2358;--surface:rgba(255,255,255,.07);--ink:#eef6ff;--mute:#a9c4ee;--line:rgba(150,200,255,.28);--gen:#7cc0ff;--pk:#a6e3ff;--hi:#fff;--lo:#4d9bff}}
+:root[data-theme="dark"]{--bg:#0a2358;--surface:rgba(255,255,255,.07);--ink:#eef6ff;--mute:#a9c4ee;--line:rgba(150,200,255,.28);--gen:#7cc0ff;--pk:#a6e3ff;--hi:#fff;--lo:#4d9bff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.6 "DM Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.1;margin:0}
+main{max-width:1040px;margin:0 auto;padding:0 20px 64px}
+header{padding:56px 0 20px;text-align:center}
+h1{font-size:clamp(2.6rem,8vw,5rem);font-weight:800;letter-spacing:-.03em;background:linear-gradient(90deg,#fff,#a9c4ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:1.3rem;color:var(--mute);margin:10px 0 0}
+.summary{border-left:4px solid var(--gen);background:var(--surface);padding:16px 20px;margin:28px auto 0;max-width:72ch;text-align:left}
+section{display:none;position:fixed;inset:0;z-index:5;overflow:auto;background:linear-gradient(rgba(150,200,255,.07) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(150,200,255,.07) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(170deg,#091426 0%,#0e2043 55%,#143062 100%);padding:calc(16px + env(safe-area-inset-top,0px)) max(20px,calc((100vw - 1000px)/2)) 64px;opacity:0;transition:opacity .35s}
+section.open{display:block}section.show{opacity:1}
+.back{position:sticky;top:0;z-index:2;font:inherit;font-weight:500;background:#0e2043;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 18px;cursor:pointer;margin-bottom:8px}
+.back:hover,.back:focus-visible{border-color:var(--gen);outline:2px solid var(--gen);outline-offset:2px}
+.arches{display:flex;gap:16px;align-items:flex-end;height:min(52vh,430px);margin:20px 0 10px}
+.arch{flex:1;height:100%;border:0;border-radius:999px 999px 22px 22px;font:700 1.15rem "Bricolage Grotesque",sans-serif;padding:0 10px 28px;display:flex;align-items:flex-end;justify-content:center;text-align:center;cursor:pointer;transition:transform .3s}
+.arch:hover,.arch:focus-visible{transform:translateY(-10px);box-shadow:0 18px 50px rgba(110,160,220,.3)}
+.arch:focus-visible{outline:3px solid var(--gen);outline-offset:4px}
+.a1{background:linear-gradient(165deg,#3f64ab,#1b2f63);color:#fff}.a2{background:linear-gradient(165deg,#7aa6d8,#3560a4);color:#fff;flex:1.25}.a3{background:linear-gradient(165deg,#bcd0ea,#86a6d0);color:#0e2043}
+.hint{text-align:center;color:var(--mute);font-size:.9rem;margin:0 auto 12px}
+.fx{position:fixed;z-index:6;pointer-events:none;border-radius:999px 999px 22px 22px;transition:all .55s cubic-bezier(.7,0,.2,1),opacity .35s}
+.fx.go{left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0}
+.f0{background:linear-gradient(165deg,#3f64ab,#1b2f63)}.f1{background:linear-gradient(165deg,#7aa6d8,#3560a4)}.f2{background:linear-gradient(165deg,#bcd0ea,#86a6d0)}
+html{background:#091426 linear-gradient(170deg,#091426 0%,#0e2043 55%,#143062 100%) fixed}html{color-scheme:dark}html,section,.scroll{scrollbar-width:thin;scrollbar-color:#4a73b8 rgba(255,255,255,.06)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,.05);border-radius:10px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7ea6dc,#3f64ab);border-radius:10px;border:2px solid #0e2043}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#a9c4ee,#5b86c9)}
+::selection{background:#4d9bff;color:#fff}
+@keyframes rise{from{transform:translateY(70px) scaleY(.55);opacity:0}}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes drift{to{transform:translate(3%,4%) scale(1.08)}}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(40vmax 40vmax at 15% 10%,rgba(70,120,200,.14),transparent 60%),radial-gradient(35vmax 35vmax at 90% 85%,rgba(110,160,220,.12),transparent 60%);animation:drift 14s ease-in-out infinite alternate}
+.arch{transform-origin:bottom;animation:rise .9s cubic-bezier(.2,.8,.2,1) backwards}.a2{animation-delay:.15s}.a3{animation-delay:.3s}
+header>*{animation:fade .8s backwards}header>.sub{animation-delay:.1s}header>.summary{animation-delay:.2s}
+.hint{animation:fade .8s .9s backwards}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(150,200,255,.07) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(150,200,255,.07) 1px,transparent 1px) 0 0/48px 48px}
+.show h2,.show .row,.show table{animation:fade .7s backwards}.show .row:nth-of-type(2){animation-delay:.1s}.show .row:nth-of-type(3){animation-delay:.2s}
+.show #hm .c{animation:pop .5s backwards}
+.show #pca circle,.show #pca rect{transform-box:fill-box;transform-origin:center;animation:pop .5s .3s backwards}
+.show .bar i{transform-origin:left;animation:grow .9s .3s cubic-bezier(.2,.8,.2,1) backwards}
+.show #pk{animation:wipe 1.4s .3s ease-out backwards}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+h2{font-size:2rem;margin-bottom:6px}
+h3{font-size:1.2rem;margin:30px 0 8px}
+p{max-width:68ch;margin:.4em 0 1em}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0 6px;backdrop-filter:blur(10px);box-shadow:0 12px 40px rgba(0,15,70,.35)}
+.scroll{overflow-x:auto}
+figcaption,.cap{font-size:.86rem;color:var(--mute);max-width:70ch;margin-top:8px}
+figure{margin:0}
+#hm{display:grid;grid-template-columns:70px repeat(10,minmax(26px,1fr));gap:3px;min-width:420px;font-size:.78rem;color:var(--mute)}
+#hm .c{aspect-ratio:1.2;border-radius:3px;border:1px solid var(--line);cursor:crosshair}
+#hm .c:hover,#hm .c:focus{outline:2px solid var(--ink)}
+#hm .l{display:flex;align-items:center;justify-content:center}
+#hm .gl{justify-content:flex-start}
+#tip{min-height:1.6em;font-weight:500;margin:10px 0 0}
+.ed{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 0;min-height:2.2em;font-size:.92rem}
+.ed input[type=range]{width:min(260px,60vw);accent-color:var(--pk)}
+.mini{font:500 .8rem "DM Sans",sans-serif;background:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.mini:hover{border-color:var(--gen)}
+#hm .c.sel{outline:2px solid var(--ink);outline-offset:1px}
+.pt{cursor:grab;touch-action:none}.tr{touch-action:none;cursor:ew-resize}
+.bar{display:grid;grid-template-columns:60px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:.92rem}
+.bar i{display:block;height:20px;border-radius:3px;background:var(--line)}
+.bar i.on{background:var(--gen)}
+svg text{fill:var(--mute);font:12px "DM Sans",sans-serif}
+.box{fill:var(--surface);stroke:var(--pk);stroke-width:2}
+.lab text,svg .k{fill:var(--ink);font-family:"Source Serif 4",serif;font-style:italic;font-size:17px}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:10px}
+label{display:block;font-weight:500;font-size:.92rem}
+input[type=range]{width:100%;accent-color:var(--pk)}
+.eq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:"Source Serif 4",serif;font-size:1.15rem;justify-content:center}
+.m{display:grid;grid-template-columns:auto auto;gap:6px 22px;padding:6px 14px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:8px}
+.m b{font-weight:400;text-align:center}
+.ev{font-size:.95rem;margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:640px;background:var(--surface)}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#2f5a9e;color:#fff;font-weight:600}
+td:first-child{font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 40px;align-items:start}.row .card{margin-top:36px}
+@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}.row .card{margin-top:14px}}
+.qrsec{text-align:center;margin-top:40px}.qrsec svg{width:180px;height:180px;border-radius:10px;display:block;margin:12px auto}.qrsec a{color:var(--gen)}
+footer{margin-top:40px;color:var(--mute);font-size:.86rem;border-top:1px solid var(--line);padding-top:14px}
+.gen{color:#9bbbe8}.pk{color:#a8d4ea}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Matrices in Medicine</h1>
+<p class="sub">Applications of Linear Algebra in Genomics and Pharmacokinetics</p>
+<div class="summary">One mathematical construct, the matrix, serves two purposes in modern medicine: finding disease-associated genes in high-dimensional expression data, and determining drug dosing regimens from compartmental models. In both, a biological system becomes a table of numbers, and established linear-algebraic methods are applied to it.</div>
+</header>
+<nav class="arches" aria-label="Topics"><button class="arch a1" data-t="genetics">Genetics and Bioinformatics</button><button class="arch a2" data-t="pharmacokinetics">Pharmacokinetics</button><button class="arch a3" data-t="framework">The common analytical framework</button></nav>
+<p class="hint">Choose a topic to open it.</p>
+
+<section id="genetics">
+<h2 class="gen">1. Genetics and Bioinformatics</h2>
+<div class="row"><div><h3>1.1 Gene expression represented as a matrix</h3>
+<p>In transcriptomic studies, each row is a gene and each column a patient. Every entry records the expression level of that gene in that patient. A typical study measures about 20,000 genes across 500 patients, a single table of some ten million values.</p></div>
+<figure class="card"><div class="scroll"><div id="hm" role="table" aria-label="Gene expression matrix"></div></div>
+<div id="tip" aria-live="polite">Hover a cell to read its value, click it to edit.</div>
+<div id="ed" class="ed"></div>
+<figcaption>Figure 1. Gene expression matrix (illustrative). H1–H5 are healthy individuals, C1–C5 are cancer patients. Bright blue-white is higher activity, deep blue is lower.</figcaption></figure></div>
+
+<div class="row"><div><h3>1.2 Dimensionality reduction by Principal Component Analysis</h3>
+<p>PCA uses the eigenvectors of the covariance matrix to condense thousands of gene measurements into a few new axes that keep the most variation between individuals. Plotting the first two components, patients with similar profiles cluster together, and here two separate groups emerge.</p></div>
+<figure class="card"><div class="scroll"><svg id="pca" viewBox="0 0 520 300" width="100%" style="min-width:420px" role="img" aria-label="PCA scatter plot of healthy and cancer patients"></svg></div>
+<div class="ed"><span id="pcat">Drag any point to move it.</span><button class="mini" id="rpca" type="button">Reset points</button></div>
+<figcaption>Figure 2. Patients projected onto the first two principal components (illustrative). Circles are healthy, squares are cancer.</figcaption></figure></div>
+
+<div class="row"><div><h3>1.3 Identification of discriminating genes</h3>
+<p>PCA loadings show how much each gene contributes to the separation between groups. Genes with large loadings become candidate biomarkers for diagnosis and potential therapeutic targets.</p></div>
+<figure class="card" id="load"><figcaption>Figure 3. PCA loadings by gene (illustrative). Genes A and B account for most of the separation and would be prioritised as biomarkers.</figcaption></figure></div>
+</section>
+
+<section id="pharmacokinetics">
+<h2 class="pk">2. Pharmacokinetics</h2>
+<div class="row"><div><h3>2.1 The body modelled as a system of compartments</h3>
+<p>After administration, a drug moves between the blood (central compartment) and the tissues and organs (peripheral compartment). Rate constants, written k, set how fast it moves between compartments and how fast it is eliminated.</p></div>
+<figure class="card"><div class="scroll"><svg viewBox="0 0 560 190" width="100%" style="min-width:460px;max-width:640px;display:block;margin:auto" role="img" aria-label="Two-compartment model diagram">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g stroke="currentColor" fill="none" stroke-width="1.8" style="color:var(--ink)">
+<line x1="20" y1="70" x2="90" y2="70" marker-end="url(#a)"/><line x1="230" y1="58" x2="340" y2="58" marker-end="url(#a)"/><line x1="340" y1="84" x2="230" y2="84" marker-end="url(#a)"/><line x1="160" y1="110" x2="160" y2="160" marker-end="url(#a)"/></g>
+<rect class="box" x="90" y="38" width="140" height="64" rx="6"/><rect class="box" x="340" y="38" width="140" height="64" rx="6"/>
+<text x="160" y="66" text-anchor="middle" style="fill:var(--ink);font-weight:600;font-size:15px">Blood</text><text x="160" y="86" text-anchor="middle">central compartment</text>
+<text x="410" y="66" text-anchor="middle" style="fill:var(--ink);font-weight:600;font-size:15px">Tissues</text><text x="410" y="86" text-anchor="middle">peripheral compartment</text>
+<text x="20" y="60">Dose</text><text x="285" y="48" text-anchor="middle" class="k">k₁₂</text><text x="285" y="106" text-anchor="middle" class="k">k₂₁</text><text x="172" y="140" class="k">k₁₀</text><text x="160" y="180" text-anchor="middle">Elimination (renal / hepatic)</text></svg></div>
+<figcaption>Figure 4. Two-compartment model. k₁₂ and k₂₁ govern transfer between blood and tissues; k₁₀ governs elimination by the kidneys and liver.</figcaption></figure></div>
+
+<div class="row"><div><h3>2.2 Matrix formulation</h3>
+<p>Drug amounts go into a vector A and the rate constants form a matrix K, so the whole model is dA/dt = KA. The matrix K encodes the speed of every transfer, and A gives the amounts present at a given moment.</p></div>
+<div class="card eq" id="eq"></div></div>
+
+<div class="row"><div><h3>2.3 Solution and clinical interpretation</h3>
+<p>The eigenvalues of K set the decay rates. They produce a fast initial decline in the blood (distribution into tissue) followed by a slower one (elimination). Clinicians use these to choose the dose and dosing interval. Change the constants to see the curve respond.</p></div>
+<div class="card"><div class="ctrl">
+<label>k₁₂ (blood to tissue): <output id="o12"></output><input id="k12" type="range" min="0.05" max="1.5" step="0.05" value="0.6"></label>
+<label>k₂₁ (tissue to blood): <output id="o21"></output><input id="k21" type="range" min="0.05" max="1.5" step="0.05" value="0.3"></label>
+<label>k₁₀ (elimination): <output id="o10"></output><input id="k10" type="range" min="0.02" max="1" step="0.02" value="0.2"></label></div>
+<div class="scroll"><svg id="pk" viewBox="0 0 560 280" width="100%" style="min-width:440px" role="img" aria-label="Drug amount over time in blood and tissue"></svg></div>
+<div class="ev" id="ev"></div>
+<div class="ev" id="pkr">Move your finger or mouse over the chart to read exact values.</div>
+<div class="cap">Figure 5. Drug amount (% of dose) over time, in arbitrary time units. The steep initial decline is distribution; the gentle terminal decline is elimination.</div></div></div>
+</section>
+
+<section id="framework">
+<h2>3. The common analytical framework</h2>
+<p>The two applications ask different questions but follow the same sequence: a biological problem becomes a matrix, linear algebra is applied, and the result informs a medical decision.</p>
+<div class="scroll"><table>
+<caption class="cap" style="text-align:left;caption-side:top;margin:0 0 6px">Table 1. Parallel structure of the two applications.</caption>
+<tr><th>Stage</th><th>Genetics and Bioinformatics</th><th>Pharmacokinetics</th></tr>
+<tr><td>1. Biological problem</td><td>Gene activity in healthy and diseased patients</td><td>Movement and removal of a drug in the body</td></tr>
+<tr><td>2. Matrix representation</td><td>Genes × patients expression table</td><td>Matrix K of rate constants</td></tr>
+<tr><td>3. Linear algebra</td><td>Principal Component Analysis (eigenvectors)</td><td>Eigenvalue analysis of K</td></tr>
+<tr><td>4. Medical decision</td><td>Diagnosis; selection of biomarkers and drug targets</td><td>Choice of dose and dosing interval</td></tr></table></div>
+<p style="margin-top:16px">The same mathematical instrument answers two clinically significant questions: which genes are associated with disease, and what quantity of a drug a given patient requires.</p>
+</section>
+<section id="website" class="qrsec"><h2>Visit the website</h2><a href="https://matrices-in-medicine.vercel.app" target="_blank" rel="noopener" aria-label="Open the website"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges" role="img" aria-label="QR code linking to the website"><rect width="37" height="37" fill="#fff"/><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM15 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM24 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM29 7h1v1h-1zM30 7h1v1h-1zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM14 8h1v1h-1zM18 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM15 9h1v1h-1zM22 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM20 11h1v1h-1zM24 11h1v1h-1zM4 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM21 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM29 12h1v1h-1zM30 12h1v1h-1zM31 12h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM19 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM20 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM28 15h1v1h-1zM29 15h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM24 16h1v1h-1zM26 16h1v1h-1zM32 16h1v1h-1zM4 17h1v1h-1zM5 17h1v1h-1zM7 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM4 18h1v1h-1zM7 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM12 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM22 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM27 20h1v1h-1zM29 20h1v1h-1zM30 20h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM28 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM23 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM29 22h1v1h-1zM32 22h1v1h-1zM4 23h1v1h-1zM8 23h1v1h-1zM9 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM28 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM14 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM30 24h1v1h-1zM31 24h1v1h-1zM32 24h1v1h-1zM12 25h1v1h-1zM13 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM22 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM29 25h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM13 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM17 27h1v1h-1zM20 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM31 27h1v1h-1zM32 27h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM16 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM7 29h1v1h-1zM8 29h1v1h-1zM10 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM17 29h1v1h-1zM19 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM22 29h1v1h-1zM23 29h1v1h-1zM25 29h1v1h-1zM29 29h1v1h-1zM30 29h1v1h-1zM32 29h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM13 30h1v1h-1zM15 30h1v1h-1zM17 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM23 30h1v1h-1zM24 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM29 30h1v1h-1zM30 30h1v1h-1zM31 30h1v1h-1zM4 31h1v1h-1zM10 31h1v1h-1zM13 31h1v1h-1zM14 31h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM19 31h1v1h-1zM22 31h1v1h-1zM26 31h1v1h-1zM27 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM30 31h1v1h-1zM32 31h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM7 32h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM12 32h1v1h-1zM14 32h1v1h-1zM18 32h1v1h-1zM19 32h1v1h-1zM20 32h1v1h-1zM21 32h1v1h-1zM26 32h1v1h-1zM27 32h1v1h-1zM30 32h1v1h-1z" fill="#0b1736"/></svg></a><p>Scan the code or open <a href="https://matrices-in-medicine.vercel.app">matrices-in-medicine.vercel.app</a></p></section>
+<footer>All figures are simplified illustrations prepared for teaching purposes. They do not represent real patient or drug data.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647-.5;
+/* heatmap */
+const V=[],CE=[],V0=[];let selC=null;
+const pts=['H1','H2','H3','H4','H5','C1','C2','C3','C4','C5'],eff=[0.2,0.9,-0.2,1.7,-1.6,0.1,1.5,0.3];
+const hm=$('hm');hm.appendChild(document.createElement('div'));
+pts.forEach(p=>{const d=document.createElement('div');d.className='l';d.textContent=p;hm.appendChild(d)});
+eff.forEach((e,g)=>{const l=document.createElement('div');l.className='l gl';l.textContent='Gene '+(g+1);hm.appendChild(l);
+pts.forEach((p,i)=>{const v=+((i>4?e:0)+rnd()*.9).toFixed(2),c=document.createElement('div');c.className='c';c.tabIndex=0;c.style.animationDelay=(g+i)*35+'ms';
+(V[g]=V[g]||[])[i]=v;(V0[g]=V0[g]||[])[i]=v;(CE[g]=CE[g]||[])[i]=c;paint(c,v);c.setAttribute('aria-label',lab(g,i));
+['mouseenter','focus'].forEach(ev=>c.addEventListener(ev,()=>$('tip').textContent=lab(g,i)));c.addEventListener('click',()=>sel(g,i));hm.appendChild(c)})});
+function paint(c,v){c.style.background=v>0?`rgba(160,215,255,${Math.min(1,v/2)})`:`rgba(30,90,200,${Math.min(1,-v/2)})`}
+function lab(g,i){const v=V[g][i];return `Gene ${g+1}, ${pts[i]}: ${v>0?'+':''}${v.toFixed(2)} (${i>4?'cancer':'healthy'})`}
+function sel(g,i){if(selC)selC.classList.remove('sel');selC=CE[g][i];selC.classList.add('sel');const ed=$('ed');
+ed.innerHTML='<b id="edl"></b><input type="range" min="-2" max="2" step="0.05" aria-label="Expression value"><button class="mini" type="button">Reset cell</button><button class="mini" type="button">Reset matrix</button>';
+const r=ed.querySelector('input'),l=$('edl'),bs=ed.querySelectorAll('button');r.value=V[g][i];l.textContent=lab(g,i);
+r.oninput=()=>{V[g][i]=+r.value;paint(selC,V[g][i]);l.textContent=lab(g,i);$('tip').textContent=lab(g,i)};
+bs[0].onclick=()=>{r.value=V0[g][i];r.oninput()};
+bs[1].onclick=()=>{V.forEach((row,a)=>row.forEach((_,b)=>{V[a][b]=V0[a][b];paint(CE[a][b],V[a][b])}));r.value=V[g][i];r.oninput()}}
+/* PCA */
+const pca=$('pca');let h='<line x1="50" y1="260" x2="500" y2="260" stroke="var(--line)"/><line x1="275" y1="20" x2="275" y2="260" stroke="var(--line)"/><line x1="50" y1="140" x2="500" y2="140" stroke="var(--line)" stroke-dasharray="4 4"/><text x="275" y="285" text-anchor="middle">Principal component 1 (PC1)</text><text transform="rotate(-90 16 140)" x="16" y="140" text-anchor="middle">PC2</text>';
+const PP=[];for(let i=0;i<16;i++){const x=150+rnd()*110,y=140+rnd()*150;PP.push([x,y,0]);h+=`<circle class="pt" data-k="${PP.length-1}" cx="${x}" cy="${y}" r="7" fill="var(--lo)"><title>Healthy patient (drag to move)</title></circle>`}
+for(let i=0;i<16;i++){const x=400+rnd()*110,y=140+rnd()*150;PP.push([x,y,1]);h+=`<rect class="pt" data-k="${PP.length-1}" x="${x-6}" y="${y-6}" width="12" height="12" fill="var(--hi)"><title>Cancer patient (drag to move)</title></rect>`}
+h+='<circle cx="380" cy="30" r="5" fill="var(--lo)"/><text x="390" y="34">Healthy</text><rect x="440" y="25" width="10" height="10" fill="var(--hi)"/><text x="456" y="34">Cancer</text>';pca.innerHTML=h;
+const PP0=PP.map(p=>p.slice());let dk=null;
+const pxy=e=>{const b=pca.getBoundingClientRect(),k=520/b.width;return[(e.clientX-b.left)*k,(e.clientY-b.top)*k]};
+const pc=p=>`PC1 ${((p[0]-275)/55).toFixed(2)}, PC2 ${((140-p[1])/55).toFixed(2)} (${p[2]?'cancer':'healthy'})`;
+const mv=(k)=>{const p=PP[k],el=pca.querySelector(`[data-k="${k}"]`);if(p[2]){el.setAttribute('x',p[0]-6);el.setAttribute('y',p[1]-6)}else{el.setAttribute('cx',p[0]);el.setAttribute('cy',p[1])}};
+pca.addEventListener('pointerdown',e=>{const t=e.target.closest('.pt');if(!t)return;dk=+t.dataset.k;t.setPointerCapture(e.pointerId);e.preventDefault()});
+pca.addEventListener('pointermove',e=>{const t=e.target.closest('.pt');if(dk==null){if(t)$('pcat').textContent=pc(PP[+t.dataset.k]);return}
+const [x,y]=pxy(e),p=PP[dk];p[0]=Math.max(55,Math.min(495,x));p[1]=Math.max(20,Math.min(260,y));mv(dk);$('pcat').textContent=pc(p)});
+pca.addEventListener('pointerup',()=>{dk=null});
+$('rpca').onclick=()=>{PP.forEach((p,k)=>{p[0]=PP0[k][0];p[1]=PP0[k][1];mv(k)});$('pcat').textContent='Points reset.'};
+/* loadings */
+const L0=[['A',.82],['B',.64],['C',.18],['D',.11],['E',.06]],LB=[];
+L0.forEach(([g,v])=>{const r=document.createElement('div');r.className='bar';
+r.innerHTML=`<span>Gene ${g}</span><span class="tr" style="display:block;background:var(--line);border-radius:3px"><i style="pointer-events:none"></i></span><span class="lv"></span>`;
+const tr=r.querySelector('.tr'),bar=r.querySelector('i'),lv=r.querySelector('.lv');
+const set=x=>{x=Math.max(0,Math.min(1,Math.round(x*100)/100));bar.style.width=x*100+'%';bar.style.background=x>.5?'var(--gen)':'var(--mute)';bar.style.opacity=x>.5?1:.45;lv.textContent=x.toFixed(2)};
+set(v);LB.push(()=>set(v));let d=false;const at=e=>{const b=tr.getBoundingClientRect();set((e.clientX-b.left)/b.width)};
+tr.addEventListener('pointerdown',e=>{d=true;tr.setPointerCapture(e.pointerId);at(e)});tr.addEventListener('pointermove',e=>{if(d)at(e)});tr.addEventListener('pointerup',()=>{d=false});
+$('load').insertBefore(r,$('load').querySelector('figcaption'))});
+const lh=document.createElement('div');lh.className='ed';lh.innerHTML='<span>Drag a bar to change its loading.</span><button class="mini" type="button">Reset bars</button>';lh.querySelector('button').onclick=()=>LB.forEach(f=>f());$('load').insertBefore(lh,$('load').querySelector('figcaption'));
+/* PK */
+const f=n=>n.toFixed(2);
+let PKD;function pk(){const a=+$('k12').value,b=+$('k21').value,e=+$('k10').value;$('o12').textContent=f(a);$('o21').textContent=f(b);$('o10').textContent=f(e);
+const T=24,dt=.02;let A1=100,A2=0,P1=[],P2=[];
+for(let t=0;t<=T+1e-9;t+=dt){if(Math.round(t/dt)%10==0){P1.push([t,A1]);P2.push([t,A2])}
+const d1=-(e+a)*A1+b*A2,d2=a*A1-b*A2;A1+=d1*dt;A2+=d2*dt}
+const X=t=>50+t/T*490,Y=v=>240-v*2.1,pa=P=>P.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+let s='';[0,25,50,75,100].forEach(v=>s+=`<line x1="50" x2="540" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="44" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+s+=`<path d="${pa(P1)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="${pa(P2)}" fill="none" stroke="var(--pk)" stroke-width="2.5" stroke-dasharray="6 4"/>
+<text x="295" y="268" text-anchor="middle">Time (arbitrary units)</text><text transform="rotate(-90 12 130)" x="12" y="130" text-anchor="middle">Drug amount (% of dose)</text>
+<line x1="380" x2="404" y1="22" y2="22" stroke="var(--ink)" stroke-width="2.5"/><text x="410" y="26">Blood (central)</text><line x1="380" x2="404" y1="40" y2="40" stroke="var(--pk)" stroke-width="2.5" stroke-dasharray="6 4"/><text x="410" y="44">Tissues (peripheral)</text>`;
+$('pk').innerHTML=s;PKD={P1,P2};
+const tr=-(e+a+b),det=(e+a)*b-a*b,disc=Math.sqrt(Math.max(0,tr*tr-4*det)),l1=(tr+disc)/2,l2=(tr-disc)/2;
+$('ev').innerHTML=`Eigenvalues of K: λ₁ = ${f(l1)} (slow, elimination) and λ₂ = ${f(l2)} (fast, distribution).`;
+$('eq').innerHTML=`<div class="m"><b>dA₁/dt</b><b>&nbsp;</b><b>dA₂/dt</b></div>=<div class="m"><b>−(${f(e)} + ${f(a)})</b><b>${f(b)}</b><b>${f(a)}</b><b>−${f(b)}</b></div><div class="m"><b>A₁</b><b>&nbsp;</b><b>A₂</b></div><span>(1)</span>`;
+$('eq').querySelectorAll('.m')[0].style.gridTemplateColumns='auto';$('eq').querySelectorAll('.m')[2].style.gridTemplateColumns='auto'}
+['k12','k21','k10'].forEach(i=>$(i).addEventListener('input',pk));pk();
+const pks=$('pk');pks.addEventListener('pointermove',e=>{const b=pks.getBoundingClientRect(),x=(e.clientX-b.left)*560/b.width,t=Math.max(0,Math.min(24,(x-50)/490*24)),k=Math.min(PKD.P1.length-1,Math.round(t/.2));$('pkr').textContent=`t = ${PKD.P1[k][0].toFixed(1)}: blood ${PKD.P1[k][1].toFixed(1)}%, tissues ${PKD.P2[k][1].toFixed(1)}% of dose`});
+const arches=[...document.querySelectorAll('.arch')],red=matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.querySelectorAll('section').forEach(s=>{const b=document.createElement('button');b.className='back';b.textContent='Back to topics';b.onclick=()=>closeP(s);s.prepend(b)});
+function openP(i){const a=arches[i],s=$(a.dataset.t),r=a.getBoundingClientRect(),fx=document.createElement('div');fx.className='fx f'+i;fx.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;document.body.appendChild(fx);
+requestAnimationFrame(()=>requestAnimationFrame(()=>fx.classList.add('go')));
+setTimeout(()=>{s.classList.add('open');s.scrollTop=0;requestAnimationFrame(()=>{s.classList.add('show');fx.style.opacity=0;s.querySelector('.back').focus()});setTimeout(()=>fx.remove(),400)},red?0:560)}
+function closeP(s){const a=arches.find(a=>a.dataset.t==s.id),r=a.getBoundingClientRect(),fx=document.createElement('div');fx.className='fx go f'+arches.indexOf(a);fx.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;transition:none;opacity:0`;document.body.appendChild(fx);fx.offsetWidth;fx.style.transition='opacity .25s';fx.style.opacity=1;
+setTimeout(()=>{s.classList.remove('show','open');fx.style.transition='';fx.offsetWidth;fx.classList.remove('go');setTimeout(()=>{fx.remove();a.focus()},red?0:580)},red?0:260)}
+arches.forEach((a,i)=>a.onclick=()=>openP(i));
+addEventListener('keydown',e=>{if(e.key=='Escape'){const s=document.querySelector('section.open');if(s)closeP(s)}});
+</script>
+</body>
+</html>
